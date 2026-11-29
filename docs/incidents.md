@@ -348,7 +348,7 @@ The VM was started manually with `qm start 100`.
 
 ## Follow-up
 
-- [ ] Set the VM to start with the host so a reboot does not take it offline:
+- [x] Set the VM to start with the host so a reboot does not take it offline:
 
 ```bash
 sudo qm set 100 --onboot 1
