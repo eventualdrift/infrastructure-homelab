@@ -40,7 +40,7 @@ The first Ubuntu VM currently receives its address through DHCP:
 
 ```text
 srv01
-192.168.0.104/24
+192.168.0.120/24
 ```
 
 ---
@@ -93,7 +93,7 @@ Current topology:
                   /     \
                  /       \
              pve01       srv01
-        192.168.0.20   192.168.0.104
+        192.168.0.20   192.168.0.120
 ```
 
 ---

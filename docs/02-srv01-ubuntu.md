@@ -56,10 +56,11 @@ Home LAN
 Current address:
 
 ```text
-192.168.0.104/24
+192.168.0.120/24
 ```
 
-The address is currently assigned by DHCP.
+The address is currently assigned by DHCP. It changed from `192.168.0.104`
+while the VM was powered off (see INC-003), so a DHCP reservation is planned.
 
 This configuration is temporary. A future phase of the lab will place
 `srv01` behind an OPNsense firewall on a dedicated virtual lab network.
@@ -226,7 +227,7 @@ Administrator Mac
 Direct SSH through the jump host can be performed with:
 
 ```bash
-ssh -J pve01 admin@192.168.0.104
+ssh -J pve01 admin@192.168.0.120
 ```
 
 The local SSH client configuration was configured with `ProxyJump`, allowing

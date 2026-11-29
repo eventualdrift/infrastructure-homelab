@@ -301,3 +301,127 @@ or lab subnets can be reached directly over the Tailscale network.
 
 For the current lab design, SSH `ProxyJump` provides a simple and controlled
 administrative path.
+
+---
+
+# INC-002 - srv01 not running after an idle period
+
+## Summary
+
+After the lab had been idle for several weeks, Ansible could not reach `srv01`.
+The VM was not running.
+
+## Symptom
+
+From the administrator workstation:
+
+```text
+srv01 | UNREACHABLE!
+Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+```
+
+`UNKNOWN port 65535` indicates that the `ProxyJump` leg through `pve01` failed,
+so the problem was somewhere between the workstation and `srv01`, not in
+Ansible itself.
+
+## Investigation
+
+The path was checked one layer at a time:
+
+1. `tailscale status`: the workstation and `pve01` were both online.
+2. `ssh pve01`: the jump host was reachable.
+3. On `pve01`, the VM was checked and found not running. It was started with:
+
+```bash
+sudo qm start 100
+```
+
+## Root Cause
+
+`srv01` was not running, and was not configured to start automatically with the
+host.
+
+## Resolution
+
+The VM was started manually with `qm start 100`.
+
+## Follow-up
+
+- [ ] Set the VM to start with the host so a reboot does not take it offline:
+
+```bash
+sudo qm set 100 --onboot 1
+```
+
+## Lessons Learned
+
+- Check each hop of a jump-host path separately: overlay network, jump host,
+  then target.
+- A VM that does not start on boot silently disappears after a host reboot.
+
+---
+
+# INC-003 - srv01 address changed while the VM was off
+
+## Summary
+
+After `srv01` was started (INC-002), `192.168.0.104` answered ping, but SSH to it
+was refused. The address now belonged to a different device. `srv01` had been
+given `192.168.0.120` by DHCP.
+
+## Symptom
+
+From the workstation:
+
+```text
+channel 0: open failed: connect failed: Connection refused
+stdio forwarding failed
+Connection closed by UNKNOWN port 65535
+```
+
+`pve01` reached `192.168.0.104`, but nothing there accepted connections on
+TCP port 22.
+
+## Investigation
+
+1. From `pve01`, `ping -c 3 192.168.0.104` succeeded, so something was
+   answering at that address.
+2. The QEMU Guest Agent was asked for the VM's real addresses:
+
+```bash
+sudo qm guest cmd 100 network-get-interfaces | grep '"ip-address"'
+```
+
+which returned:
+
+```text
+192.168.0.120
+```
+
+The VM's own login banner confirmed `IPv4 address for ens18: 192.168.0.120`.
+
+## Root Cause
+
+`srv01` uses DHCP. While it was powered off, its lease expired and the router
+handed `192.168.0.104` to another device. The workstation's SSH configuration
+still pointed at the old address.
+
+## Resolution
+
+The `HostName` for `srv01` in the workstation's `~/.ssh/config` was updated to
+`192.168.0.120`. `ssh srv01` and Ansible then connected normally.
+
+## Lessons Learned
+
+- A successful ping proves that something answers at an address, not that it is
+  the intended host. This is the second time ping has been misleading in this
+  lab (see INC-001).
+- The guest agent gives the hypervisor's view of a VM's addresses, which is
+  reliable even when the network path is in doubt.
+- Servers need stable addresses.
+
+## Follow-up
+
+- [ ] Create a DHCP reservation for `srv01` on the router, or move it to a
+      static address on the planned lab network.

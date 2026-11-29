@@ -77,6 +77,14 @@ jump host.
 - Nginx web server
 - SSH local port forwarding for remote service access
 
+### Automation
+
+- Ansible baseline playbook for `srv01`: updates, packages, automatic security
+  updates, SSH hardening and service state
+- SSH config validated with `sshd -t` before every reload
+- Idempotent: a repeat run reports no changes
+- See [`docs/04-automation.md`](docs/04-automation.md)
+
 ## Troubleshooting
 
 The project also documents incidents and troubleshooting rather than only the
@@ -111,6 +119,7 @@ Detailed build documentation is available here:
 - [Proxmox Host](docs/01-proxmox-host.md)
 - [Ubuntu Server - srv01](docs/02-srv01-ubuntu.md)
 - [Networking](docs/03-networking.md)
+- [Automation - Ansible Baseline](docs/04-automation.md)
 - [Incident & Troubleshooting Log](docs/incidents.md)
 
 ## Planned Architecture
@@ -166,7 +175,7 @@ This will provide a controlled environment for practising:
 - [ ] Introduce Docker workloads
 - [ ] Implement backup and restore testing
 - [ ] Create deliberate failure scenarios
-- [ ] Introduce configuration automation
+- [x] Introduce configuration automation (Ansible baseline for `srv01`)
 
 ## Documentation & Privacy
 
