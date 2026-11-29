@@ -1,0 +1,65 @@
+---
+# Baseline for lab servers: packages, updates, SSH hardening and core services.
+# Safe to run repeatedly: a second run should report no changes.
+- name: Apply the lab server baseline
+  hosts: lab
+  become: true
+
+  vars:
+    baseline_packages:
+      - qemu-guest-agent
+      - nginx
+      - unattended-upgrades
+    baseline_services:
+      - qemu-guest-agent
+      - nginx
+
+  tasks:
+    - name: Update the APT cache and apply pending upgrades
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: safe
+
+    - name: Install baseline packages
+      ansible.builtin.apt:
+        name: "{{ baseline_packages }}"
+        state: present
+
+    - name: Enable automatic security updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install the SSH hardening drop-in
+      ansible.builtin.copy:
+        src: ../files/10-hardening.conf
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Validate and reload SSH
+
+    - name: Make sure baseline services are enabled and running
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: "{{ baseline_services }}"
+
+  handlers:
+    # Never reload sshd with a broken config: test it first.
+    - name: Validate and reload SSH
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+      notify: Reload SSH
+
+    - name: Reload SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: reloaded
